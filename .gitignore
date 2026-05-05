@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.env
+.venv
+build/
+dist/
+*.egg-info/
+
+# Databases
+*.sqlite
+*.db
+
+# Flask
+instance/
+.webassets-cache
+
+# VS Code
+.vscode/
+
+# Project specific
+uploads/
+*.log
+debug_log.txt
+alembic_upgrade_out.txt

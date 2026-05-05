@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Inventory Tracking System{% endblock %}
+
+{% block login_content %}
+<div class="login-form">
+    <div class="login-header">
+        <h1><i class="fas fa-warehouse"></i> Inventory System</h1>
+        <p>Rule-Based Inventory Tracking System</p>
+    </div>
+
+    <form method="POST">
+        <div class="form-group">
+            <label for="username" class="form-label">Username or Email</label>
+            <input type="text" class="form-control" id="username" name="username" required autofocus>
+        </div>
+
+        <div class="form-group">
+            <label for="password" class="form-label">Password</label>
+            <input type="password" class="form-control" id="password" name="password" required>
+        </div>
+
+        <div class="form-group">
+            <div class="d-flex justify-content-between align-items-center">
+                <label class="form-check">
+                    <input type="checkbox" class="form-check-input" name="remember">
+                    <span class="form-check-label">Remember me</span>
+                </label>
+                <a href="#" class="text-primary">Forgot password?</a>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block">
+            <i class="fas fa-sign-in-alt"></i> Sign In
+        </button>
+    </form>
+
+    <div class="text-center mt-4">
+        <p class="text-secondary">
+            Don't have an account? 
+            <a href="#" class="text-primary">Contact Administrator</a>
+        </p>
+    </div>
+
+    <div class="mt-4">
+        <div class="text-center">
+            <small class="text-secondary">
+                Default Admin Login:<br>
+                Username: <strong>admin</strong><br>
+                Password: <strong>admin123</strong>
+            </small>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .login-form {
+        background: white;
+        padding: 2.5rem;
+        border-radius: 12px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        width: 100%;
+        max-width: 420px;
+        margin: 2rem;
+    }
+
+    .login-header h1 {
+        color: var(--primary-color);
+        margin-bottom: 0.5rem;
+        font-size: 2rem;
+        font-weight: 700;
+    }
+
+    .login-header p {
+        color: var(--secondary-color);
+        margin-bottom: 2rem;
+        font-size: 0.95rem;
+    }
+
+    .form-check {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-check-input {
+        width: auto;
+        margin: 0;
+    }
+
+    .form-check-label {
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--dark-color);
+    }
+
+    .btn-block {
+        width: 100%;
+        justify-content: center;
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        font-weight: 600;
+        margin-top: 1rem;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+    .mt-4 {
+        margin-top: 1.5rem;
+    }
+
+    .mt-5 {
+        margin-top: 2rem;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 480px) {
+        .login-form {
+            padding: 2rem 1.5rem;
+            margin: 1rem;
+        }
+
+        .login-header h1 {
+            font-size: 1.75rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-focus on username field
+    document.addEventListener('DOMContentLoaded', function() {
+        const usernameField = document.getElementById('username');
+        if (usernameField) {
+            usernameField.focus();
+        }
+    });
+
+    // Form validation
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+
+        if (!username || !password) {
+            e.preventDefault();
+            showAlert('Please enter both username and password', 'danger');
+            return;
+        }
+
+        // Show loading state
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in...';
+        submitBtn.disabled = true;
+
+        // Reset button after 5 seconds (in case of network issues)
+        setTimeout(() => {
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        }, 5000);
+    });
+
+    // Handle forgot password
+    document.querySelector('a[href="#"]').addEventListener('click', function(e) {
+        e.preventDefault();
+        showAlert('Please contact your system administrator to reset your password.', 'info');
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,545 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Inventory Tracking System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-tachometer-alt"></i> Dashboard</h1>
+            <div>
+                <button class="btn btn-primary" onclick="refreshDashboard()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                {% if current_user.is_admin() %}
+                <button class="btn btn-warning" onclick="evaluateRules()">
+                    <i class="fas fa-cogs"></i> Evaluate Rules
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-primary mb-2">
+                    <i class="fas fa-boxes fa-2x"></i>
+                </div>
+                <h3 class="mb-1" id="total-products">-</h3>
+                <p class="text-secondary mb-0">Total Products</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-warning mb-2">
+                    <i class="fas fa-exclamation-triangle fa-2x"></i>
+                </div>
+                <h3 class="mb-1" id="low-stock">-</h3>
+                <p class="text-secondary mb-0">Low Stock Items</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-danger mb-2">
+                    <i class="fas fa-clock fa-2x"></i>
+                </div>
+                <h3 class="mb-1" id="near-expiry">-</h3>
+                <p class="text-secondary mb-0">Near Expiry</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-info mb-2">
+                    <i class="fas fa-bell fa-2x"></i>
+                </div>
+                <h3 class="mb-1" id="active-alerts">-</h3>
+                <p class="text-secondary mb-0">Active Alerts</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <div class="col-12 col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title"><i class="fas fa-chart-bar"></i> Stock Status Overview</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="stockChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title"><i class="fas fa-chart-pie"></i> Product Categories</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="categoryChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity and Alerts -->
+<div class="row">
+    <div class="col-12 col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title"><i class="fas fa-history"></i> Recent Stock Movements</h5>
+                <a href="{{ url_for('inventory.stock_movement') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Type</th>
+                                <th>Quantity</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-movements">
+                            <tr>
+                                <td colspan="4" class="text-center text-secondary">
+                                    <i class="fas fa-spinner fa-spin"></i> Loading...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title"><i class="fas fa-bell"></i> Recent Alerts</h5>
+                <a href="{{ url_for('alert.alerts_dashboard') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                <div id="recent-alerts">
+                    <div class="text-center text-secondary">
+                        <i class="fas fa-spinner fa-spin"></i> Loading...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Critical Items -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title"><i class="fas fa-exclamation-circle"></i> Critical Items Requiring Attention</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-12 col-md-4">
+                        <h6 class="text-danger mb-3"><i class="fas fa-times-circle"></i> Expired Products</h6>
+                        <div id="expired-products">
+                            <div class="text-center text-secondary">
+                                <i class="fas fa-spinner fa-spin"></i> Loading...
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <h6 class="text-warning mb-3"><i class="fas fa-exclamation-triangle"></i> Out of Stock</h6>
+                        <div id="out-of-stock">
+                            <div class="text-center text-secondary">
+                                <i class="fas fa-spinner fa-spin"></i> Loading...
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <h6 class="text-info mb-3"><i class="fas fa-box"></i> Overstock Items</h6>
+                        <div id="overstock-items">
+                            <div class="text-center text-secondary">
+                                <i class="fas fa-spinner fa-spin"></i> Loading...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card {
+        transition: transform 0.2s ease-in-out;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+    }
+    
+    .stat-card {
+        border-left: 4px solid var(--primary-color);
+    }
+    
+    .stat-card.warning {
+        border-left-color: var(--warning-color);
+    }
+    
+    .stat-card.danger {
+        border-left-color: var(--danger-color);
+    }
+    
+    .stat-card.info {
+        border-left-color: var(--info-color);
+    }
+    
+    .alert-item {
+        padding: 0.75rem;
+        border-left: 4px solid;
+        margin-bottom: 0.5rem;
+        background: var(--light-color);
+        border-radius: 4px;
+    }
+    
+    .alert-item.critical {
+        border-left-color: var(--danger-color);
+    }
+    
+    .alert-item.high {
+        border-left-color: var(--warning-color);
+    }
+    
+    .alert-item.medium {
+        border-left-color: var(--info-color);
+    }
+    
+    .alert-item.low {
+        border-left-color: var(--secondary-color);
+    }
+    
+    .critical-item {
+        padding: 0.5rem;
+        background: var(--light-color);
+        border-radius: 4px;
+        margin-bottom: 0.5rem;
+        border-left: 3px solid;
+    }
+    
+    .critical-item.expired {
+        border-left-color: var(--danger-color);
+    }
+    
+    .critical-item.out-of-stock {
+        border-left-color: var(--warning-color);
+    }
+    
+    .critical-item.overstock {
+        border-left-color: var(--info-color);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let stockChart = null;
+    let categoryChart = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDashboardData();
+        initializeCharts();
+    });
+
+    async function loadDashboardData() {
+        try {
+            // Load statistics
+            await loadStatistics();
+            
+            // Load recent movements
+            await loadRecentMovements();
+            
+            // Load recent alerts
+            await loadRecentAlerts();
+            
+            // Load critical items
+            await loadCriticalItems();
+            
+        } catch (error) {
+            console.error('Error loading dashboard data:', error);
+            showAlert('Error loading dashboard data', 'danger');
+        }
+    }
+
+    async function loadStatistics() {
+        try {
+            const response = await fetch('/api/dashboard/stats');
+            if (response.ok) {
+                const data = await response.json();
+                
+                document.getElementById('total-products').textContent = data.total_products || 0;
+                document.getElementById('low-stock').textContent = data.low_stock || 0;
+                document.getElementById('near-expiry').textContent = data.near_expiry || 0;
+                document.getElementById('active-alerts').textContent = data.active_alerts || 0;
+                
+                // Update charts
+                updateStockChart(data.stock_status);
+                updateCategoryChart(data.categories);
+            }
+        } catch (error) {
+            console.error('Error loading statistics:', error);
+        }
+    }
+
+    async function loadRecentMovements() {
+        try {
+            const response = await fetch('/api/stock/movements/recent?limit=5');
+            if (response.ok) {
+                const movements = await response.json();
+                const tbody = document.getElementById('recent-movements');
+                
+                if (movements.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-secondary">No recent movements</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = movements.map(movement => `
+                    <tr>
+                        <td>${movement.product_name}</td>
+                        <td>
+                            <span class="badge badge-${movement.movement_type === 'IN' ? 'success' : 'danger'}">
+                                ${movement.movement_type}
+                            </span>
+                        </td>
+                        <td>${movement.quantity}</td>
+                        <td>${formatDate(movement.created_at)}</td>
+                    </tr>
+                `).join('');
+            }
+        } catch (error) {
+            console.error('Error loading recent movements:', error);
+            document.getElementById('recent-movements').innerHTML = 
+                '<tr><td colspan="4" class="text-center text-danger">Error loading data</td></tr>';
+        }
+    }
+
+    async function loadRecentAlerts() {
+        try {
+            const response = await fetch('/alerts/api/alerts?per_page=5');
+            if (response.ok) {
+                const data = await response.json();
+                const container = document.getElementById('recent-alerts');
+                
+                if (data.alerts.length === 0) {
+                    container.innerHTML = '<div class="text-center text-secondary">No recent alerts</div>';
+                    return;
+                }
+                
+                container.innerHTML = data.alerts.map(alert => `
+                    <div class="alert-item ${alert.severity.toLowerCase()}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong>${alert.alert_type}</strong>
+                                ${alert.product_name ? `<br><small>${alert.product_name}</small>` : ''}
+                                <br><small>${alert.message}</small>
+                            </div>
+                            <span class="badge badge-${alert.severity.toLowerCase()}">${alert.severity}</span>
+                        </div>
+                        <small class="text-secondary">${formatDate(alert.created_at)}</small>
+                    </div>
+                `).join('');
+            }
+        } catch (error) {
+            console.error('Error loading recent alerts:', error);
+            document.getElementById('recent-alerts').innerHTML = 
+                '<div class="text-center text-danger">Error loading alerts</div>';
+        }
+    }
+
+    async function loadCriticalItems() {
+        try {
+            // Load expired products
+            const expiredResponse = await fetch('/expiry/api/expiry/expired?limit=3');
+            if (expiredResponse.ok) {
+                const expired = await expiredResponse.json();
+                const container = document.getElementById('expired-products');
+                
+                if (expired.products.length === 0) {
+                    container.innerHTML = '<div class="text-center text-secondary">No expired products</div>';
+                } else {
+                    container.innerHTML = expired.products.map(product => `
+                        <div class="critical-item expired">
+                            <strong>${product.name}</strong><br>
+                            <small>Expired: ${formatDate(product.expiry_date)}</small>
+                        </div>
+                    `).join('');
+                }
+            }
+            
+            // Load out of stock items
+            const outOfStockResponse = await fetch('/api/products/out-of-stock?limit=3');
+            if (outOfStockResponse.ok) {
+                const outOfStock = await outOfStockResponse.json();
+                const container = document.getElementById('out-of-stock');
+                
+                if (outOfStock.products.length === 0) {
+                    container.innerHTML = '<div class="text-center text-secondary">No out of stock items</div>';
+                } else {
+                    container.innerHTML = outOfStock.products.map(product => `
+                        <div class="critical-item out-of-stock">
+                            <strong>${product.name}</strong><br>
+                            <small>Current: ${product.quantity}</small>
+                        </div>
+                    `).join('');
+                }
+            }
+            
+            // Load overstock items
+            const overstockResponse = await fetch('/api/products/overstock?limit=3');
+            if (overstockResponse.ok) {
+                const overstock = await overstockResponse.json();
+                const container = document.getElementById('overstock-items');
+                
+                if (overstock.products.length === 0) {
+                    container.innerHTML = '<div class="text-center text-secondary">No overstock items</div>';
+                } else {
+                    container.innerHTML = overstock.products.map(product => `
+                        <div class="critical-item overstock">
+                            <strong>${product.name}</strong><br>
+                            <small>Current: ${product.quantity} / Max: ${product.max_stock}</small>
+                        </div>
+                    `).join('');
+                }
+            }
+            
+        } catch (error) {
+            console.error('Error loading critical items:', error);
+        }
+    }
+
+    function initializeCharts() {
+        // Stock Status Chart
+        const stockCtx = document.getElementById('stockChart').getContext('2d');
+        stockChart = new Chart(stockCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Normal', 'Low Stock', 'Near Expiry', 'Expired', 'Overstock'],
+                datasets: [{
+                    label: 'Products',
+                    data: [0, 0, 0, 0, 0],
+                    backgroundColor: [
+                        '#10b981',
+                        '#f59e0b',
+                        '#f59e0b',
+                        '#ef4444',
+                        '#06b6d4'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+
+        // Category Chart
+        const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+        categoryChart = new Chart(categoryCtx, {
+            type: 'doughnut',
+            data: {
+                labels: [],
+                datasets: [{
+                    data: [],
+                    backgroundColor: [
+                        '#2563eb',
+                        '#10b981',
+                        '#f59e0b',
+                        '#ef4444',
+                        '#06b6d4',
+                        '#64748b'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    }
+
+    function updateStockChart(data) {
+        if (stockChart && data) {
+            stockChart.data.datasets[0].data = [
+                data.normal || 0,
+                data.low_stock || 0,
+                data.near_expiry || 0,
+                data.expired || 0,
+                data.overstock || 0
+            ];
+            stockChart.update();
+        }
+    }
+
+    function updateCategoryChart(data) {
+        if (categoryChart && data) {
+            categoryChart.data.labels = Object.keys(data);
+            categoryChart.data.datasets[0].data = Object.values(data);
+            categoryChart.update();
+        }
+    }
+
+    function refreshDashboard() {
+        showLoading(document.querySelector('.main-content'));
+        loadDashboardData().finally(() => {
+            hideLoading(document.querySelector('.main-content'));
+        });
+    }
+
+    async function evaluateRules() {
+        try {
+            const response = await fetch('/rules/api/rules/evaluate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                showAlert(data.message, 'success');
+                refreshDashboard();
+            } else {
+                const error = await response.json();
+                showAlert(error.message, 'danger');
+            }
+        } catch (error) {
+            console.error('Error evaluating rules:', error);
+            showAlert('Error evaluating rules', 'danger');
+        }
+    }
+
+    // Auto-refresh every 5 minutes
+    setInterval(refreshDashboard, 300000);
+</script>
+{% endblock %}
